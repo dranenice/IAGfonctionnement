@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier 2 : Les différentes IA</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            /* Palette sobre */
+            --primary: #0056b3;
+            --primary-light: #e7f1ff;
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            --border-color: #dee2e6;
+            --bg-page: #f8f9fa;
+            --bg-card: #ffffff;
+            
+            /* Accents */
+            --accent-success: #198754;
+            --accent-warning: #fd7e14;
+            --accent-info: #0dcaf0;
+            --accent-danger: #dc3545;
+
+            --radius: 6px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 40px 20px;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        /* HEADER */
+        header {
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center; /* Ajout du centrage */
+        }
+        h1 { font-size: 2rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.5rem; letter-spacing: -0.5px; }
+        .subtitle { color: var(--text-muted); font-size: 1.1rem; font-weight: 400; }
+
+        /* SECTION */
+        .section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+        .section.active { display: block; animation: fadeIn 0.4s ease-out; }
+        
+        .section h2 {
+            font-size: 1.5rem;
+            color: var(--text-main);
+            margin-bottom: 25px;
+            padding-left: 15px;
+            border-left: 4px solid var(--primary);
+            font-weight: 600;
+            line-height: 1.3;
+        }
+
+        .instruction {
+            background-color: var(--primary-light);
+            color: #084298;
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+            border: 1px solid #b6d4fe;
+        }
+
+        /* BOUTONS */
+        .action-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            font-size: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: block;
+            margin: 30px auto 0;
+            font-weight: 500;
+        }
+        .action-btn:hover { background-color: #004494; }
+        
+        .show-answers-btn {
+            background-color: #fff;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 15px 0;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .show-answers-btn:hover { background-color: var(--primary-light); }
+
+        /* PARTIE 1 : CATEGORIES */
+        .categories-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        .category-box {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 0;
+            min-height: 200px;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .category-box.over { background-color: var(--primary-light); border-color: var(--primary); }
+        .category-header {
+            padding: 10px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-bottom: 1px solid var(--border-color);
+            background-color: #f8f9fa;
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .category-content { padding: 10px; flex-grow: 1; }
+        .draggable-area {
+            background: #f8f9fa;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .draggable-item {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-size: 0.9rem;
+            cursor: move;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .draggable-item:hover { border-color: var(--primary); color: var(--primary); }
+        .placed-item {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            padding: 4px 8px;
+            margin: 4px;
+            font-size: 0.85rem;
+            display: inline-block;
+            cursor: pointer;
+        }
+        .placed-item:hover { border-color: #dc3545; color: #dc3545; }
+        .placed-item:hover::after { content: ' ×'; }
+
+        /* PARTIE 2 : SCHEMA */
+        .schema-step {
+            display: flex;
+            align-items: flex-start;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .schema-step:last-child { border-bottom: none; }
+        .schema-step:hover { background-color: #fcfcfc; }
+        .step-number {
+            background: var(--bg-page);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        .schema-step.active .step-number { background: var(--primary); color: white; border-color: var(--primary); }
+        .step-title { font-weight: 600; font-size: 1.1rem; margin-bottom: 5px; display: flex; align-items: center; }
+        .info-icon { color: var(--primary); margin-left: 8px; font-size: 0.9rem; cursor: help; }
+        .schema-step-content { display: none; margin-top: 10px; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
+        .schema-step.active .schema-step-content { display: block; }
+
+        /* PARTIE 3 & 4 : TOKENISATION & EXPLICATIONS */
+        .token-exercise-area {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .token-sentence {
+            font-size: 1.4rem;
+            margin-bottom: 30px;
+            font-family: 'Georgia', serif; /* Serif pour effet "texte littéraire" */
+        }
+        .token-input {
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary);
+            font-weight: bold;
+            display: inline-block;
+            min-width: 100px;
+            text-align: center;
+        }
+        .choice-btn {
+            background: white;
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .choice-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+        
+        .prob-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 350px;
+            margin: 20px auto;
+            text-align: left;
+            overflow: hidden;
+            display: none;
+        }
+        .prob-header {
+            background: #f8f9fa;
+            padding: 10px 15px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .prob-list { padding: 10px; }
+        .prob-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        .prob-word { width: 100px; font-weight: 500; }
+        .prob-bar-container { flex-grow: 1; background: #e9ecef; height: 8px; border-radius: 4px; margin: 0 10px; overflow: hidden; }
+        .prob-bar { height: 100%; border-radius: 4px; width: 0; transition: width 1s ease; }
+        .prob-percent { width: 45px; text-align: right; font-size: 0.8rem; color: var(--text-muted); }
+        
+        /* Couleurs des barres */
+        .bar-high { background-color: #28a745; }
+        .bar-med { background-color: #ffc107; }
+        .bar-low { background-color: #dc3545; }
+
+        /* VISUAL BOX & RESULT */
+        .visual-box {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+        }
+        .result.success { background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
+
+        /* CAS PRATIQUES & SYNTHESE */
+        .textarea-response {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 15px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+        }
+        .textarea-response:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,86,179, 0.1); }
+        
+        /* STYLE QUIZ */
+        .quiz-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .quiz-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .quiz-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .quiz-question { font-weight: 600; font-size: 1.1rem; margin-bottom: 15px; }
+        .quiz-options { display: flex; gap: 10px; width: 100%; justify-content: center; }
+        .quiz-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+        .quiz-btn:hover { background: var(--bg-page); }
+        .quiz-feedback {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            padding: 10px;
+            border-radius: 4px;
+            display: none;
+            text-align: left;
+            width: 100%;
+        }
+        
+        /* PARTIE 4 SPECIFIQUE */
+        .concept-block {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+        .concept-icon {
+            font-size: 2em;
+            color: var(--primary);
+            min-width: 50px;
+            text-align: center;
+        }
+        .concept-text {
+            flex-grow: 1;
+        }
+        .concept-title {
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 5px;
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body { padding: 20px 10px; }
+            .section { padding: 20px; }
+            h1 { font-size: 1.6rem; }
+            .quiz-container { grid-template-columns: 1fr; }
+            .concept-block { flex-direction: column; gap: 10px; }
+            .concept-icon { font-size: 1.5em; min-width: auto; text-align: left; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Les différentes IA</h1>
+            <p class="subtitle">Focus sur les IA génératives et leur fonctionnement</p>
+        </header>
+
+        <!-- PARTIE 1 -->
+        <div class="section active" id="section1">
+            <h2>1. Panorama des outils d'IA du quotidien</h2>
+            
+            <p style="margin-bottom: 20px; color: var(--text-main);">
+                L'intelligence artificielle est déjà omniprésente dans nos vies. Bien avant l'arrivée récente des IA génératives (comme ChatGPT), de nombreux algorithmes "invisibles" facilitaient déjà notre quotidien sans que nous en ayons toujours conscience.
+            </p>
+
+            <div class="instruction">
+                <i class="fas fa-info-circle"></i> <strong>Consigne :</strong> Classez les technologies ci-dessous dans la catégorie correspondante.
+            </div>
+            
+            <div class="categories-container">
+                <div class="category-box" data-category="recommandation">
+                    <div class="category-header">Recommandation</div>
+                    <div class="category-content"></div>
+                </div>
+                <div class="category-box" data-category="reconnaissance">
+                    <div class="category-header">Reconnaissance</div>
+                    <div class="category-content"></div>
+                </div>
+                <div class="category-box" data-category="prediction">
+                    <div class="category-header">Prédiction</div>
+                    <div class="category-content"></div>
+                </div>
+                <div class="category-box" data-category="traitement">
+                    <div class="category-header">Traitement du langage</div>
+                    <div class="category-content"></div>
+                </div>
+            </div>
+
+            <div class="draggable-area">
+                <div class="draggable-item" draggable="true" data-category="recommandation">Netflix</div>
+                <div class="draggable-item" draggable="true" data-category="recommandation">Spotify</div>
+                <div class="draggable-item" draggable="true" data-category="reconnaissance">FaceID</div>
+                <div class="draggable-item" draggable="true" data-category="reconnaissance">Empreinte digitale</div>
+                <div class="draggable-item" draggable="true" data-category="prediction">Météo France</div>
+                <div class="draggable-item" draggable="true" data-category="prediction">Anti-fraude bancaire</div>
+                <div class="draggable-item" draggable="true" data-category="traitement">Correcteur Word</div>
+                <div class="draggable-item" draggable="true" data-category="traitement">Google Traduction</div>
+                <div class="draggable-item" draggable="true" data-category="recommandation">Amazon suggestions</div>
+                <div class="draggable-item" draggable="true" data-category="reconnaissance">Filtres Snapchat</div>
+                <div class="draggable-item" draggable="true" data-category="prediction">Waze</div>
+                <div class="draggable-item" draggable="true" data-category="traitement">Anti-spam Gmail</div>
+            </div>
+
+            <button class="action-btn" onclick="checkCategories()">Vérifier les réponses</button>
+            <div class="result" id="result1" style="display:none;"></div>
+            <button class="action-btn" id="nextBtn1" style="display: none; background-color: #28a745;" onclick="goToSection(2)">Passer à l'étape suivante</button>
+        </div>
+
+        <!-- PARTIE 2 -->
+        <div class="section" id="section2">
+            <h2>2. Le cycle de vie d'une IA</h2>
+            <div class="instruction">
+                <i class="fas fa-mouse-pointer"></i> Cliquez sur chaque étape pour suivre le voyage d'une IA, de la collecte des données jusqu'à son impact écologique.
+            </div>
+
+            <div style="border: 1px solid var(--border-color); border-radius: var(--radius); background: white;">
+                
+                <!-- Etape 1 : Collecte -->
+                <div class="schema-step" onclick="toggleStep(this)">
+                    <div class="step-number">1</div>
+                    <div style="flex-grow: 1;">
+                        <div class="step-title">La Collecte (Data Collection) <i class="fas fa-globe info-icon"></i></div>
+                        <div class="schema-step-content">
+                            <strong>La matière première :</strong> Collecte massive de textes, images et sons sur Internet. Des milliards d'informations sont "aspirées" pour nourrir le système.
+                            <div class="visual-box">
+                                <i class="fas fa-book"></i> Livres, <i class="fas fa-newspaper"></i> Articles, <i class="fas fa-image"></i> Photos, <i class="fas fa-comments"></i> Réseaux sociaux.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etape 2 : Tri -->
+                <div class="schema-step" onclick="toggleStep(this)">
+                    <div class="step-number">2</div>
+                    <div style="flex-grow: 1;">
+                        <div class="step-title">Le Tri et Nettoyage (Data Cleaning) <i class="fas fa-filter info-icon"></i></div>
+                        <div class="schema-step-content">
+                            Les données brutes sont inutilisables (erreurs, doublons, contenus toxiques). Elles passent par un filtre rigoureux.
+                            <div class="visual-box" style="border-left: 4px solid var(--accent-warning); background: #fff3cd;">
+                                <strong>Pourquoi c'est crucial ?</strong> "Garbage in, Garbage out" (Déchets en entrée = Déchets en sortie). Si les données sont biaisées, l'IA le sera aussi.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etape 3 : Entrainement -->
+                <div class="schema-step" onclick="toggleStep(this)">
+                    <div class="step-number">3</div>
+                    <div style="flex-grow: 1;">
+                        <div class="step-title">L'Entraînement (Training) <i class="fas fa-brain info-icon"></i></div>
+                        <div class="schema-step-content">
+                            C'est l'étape la plus intense. Des supercalculateurs (GPU) analysent les données nettoyées pour comprendre les modèles (patterns) et ajuster des milliards de paramètres.
+                            <div class="visual-box">
+                                <i class="fas fa-temperature-high" style="color: var(--accent-danger);"></i> C'est ici que la consommation d'énergie explose (refroidissement des serveurs).
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etape 4 : Déploiement -->
+                <div class="schema-step" onclick="toggleStep(this)">
+                    <div class="step-number">4</div>
+                    <div style="flex-grow: 1;">
+                        <div class="step-title">Le Déploiement (Cloud Storage) <i class="fas fa-cloud info-icon"></i></div>
+                        <div class="schema-step-content">
+                            Une fois le "cerveau" formé (le modèle), il est figé et stocké sur des serveurs accessibles en ligne (le Cloud) pour être interrogé par les utilisateurs.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etape 5 : Utilisation -->
+                <div class="schema-step" onclick="toggleStep(this)">
+                    <div class="step-number">5</div>
+                    <div style="flex-grow: 1;">
+                        <div class="step-title">L'Utilisation (Inference) <i class="fas fa-comment-dots info-icon"></i></div>
+                        <div class="schema-step-content">
+                            Quand vous posez une question, l'IA n'apprend plus. Elle utilise ce qu'elle sait pour générer une réponse probabiliste en temps réel.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etape 6 : Impact -->
+                <div class="schema-step" onclick="toggleStep(this)">
+                    <div class="step-number" style="background: var(--accent-success); color: white; border-color: var(--accent-success);">6</div>
+                    <div style="flex-grow: 1;">
+                        <div class="step-title" style="color: var(--accent-success);">L'Empreinte Énergétique (Impact) <i class="fas fa-leaf info-icon" style="color: var(--accent-success);"></i></div>
+                        <div class="schema-step-content">
+                            <p style="margin-bottom: 10px;">Le cycle complet (fabrication des puces, entraînement, stockage, requêtes quotidiennes) a un coût environnemental majeur. Une requête ChatGPT, c'est environ 10x plus d'énergie qu'une simple recherche Google.</p>
+                            
+                            <div style="margin-top: 15px;">
+                                <p style="font-weight: 600; color: var(--accent-success); margin-bottom: 5px; font-size: 0.9rem;">
+                                    <i class="fas fa-calculator"></i> <a href="https://comparia.beta.gouv.fr/" target="_blank" style="color: inherit; text-decoration: underline;">Simulateur d'impact (comparia.beta.gouv.fr)</a> <i class="fas fa-external-link-alt" style="font-size: 0.8em;"></i>
+                                </p>
+                                <div style="border: 1px solid var(--border-color); border-radius: var(--radius); overflow: hidden; height: 400px; position: relative; background: #fff;">
+                                    <iframe src="https://comparia.beta.gouv.fr/" width="100%" height="100%" style="border: none;" title="Comparateur d'impact IA"></iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <button class="action-btn" onclick="validatePart2()">Continuer vers la Tokenisation</button>
+        </div>
+
+        <!-- PARTIE 3 : TOKENISATION -->
+        <div class="section" id="section3">
+            <h2>3. La "pensée" probabiliste (Tokenisation)</h2>
+            <div class="instruction">
+                <i class="fas fa-brain"></i> <strong>Comment "réfléchit" une IA ?</strong><br>
+                Contrairement à un humain qui cherche le sens de sa phrase, l'IA ne comprend pas ce qu'elle dit. Elle fonctionne comme une machine à compléter ultra-sophistiquée : elle analyse les mots précédents et calcule statistiquement quel est le mot (ou "token") le plus probable pour suivre, mot après mot.
+            </div>
+
+            <div class="token-exercise-area">
+                <p style="margin-bottom: 20px; color: var(--text-muted);">Voici une phrase incomplète. Selon vous, quel est le mot le plus probable pour la terminer ?</p>
+                
+                <div class="token-sentence">
+                    "Le cheval galope dans la <span class="token-input" id="tokenDisplay">...</span>"
+                </div>
+
+                <div id="choicesArea">
+                    <button class="choice-btn" onclick="revealPrediction('prairie', 85, 'high')">prairie</button>
+                    <button class="choice-btn" onclick="revealPrediction('cuisine', 2, 'low')">cuisine</button>
+                    <button class="choice-btn" onclick="revealPrediction('ville', 12, 'med')">ville</button>
+                </div>
+
+                <!-- CARTE DE PROBABILITES STYLE POPUP -->
+                <div class="prob-card" id="probCard">
+                    <div class="prob-header">
+                        token ID [prairie] = 85.4%
+                    </div>
+                    <div class="prob-list">
+                        <p style="font-size: 0.85rem; margin-bottom: 10px; color: #666;">Prédictions de l'IA :</p>
+                        
+                        <!-- Item 1 -->
+                        <div class="prob-item">
+                            <div class="prob-word">prairie</div>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar bar-high" style="width: 85%;"></div>
+                            </div>
+                            <div class="prob-percent">85%</div>
+                        </div>
+
+                         <!-- Item 2 -->
+                         <div class="prob-item">
+                            <div class="prob-word">forêt</div>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar bar-high" style="width: 10%;"></div> <!-- Reste vert clair en vrai mais on simplifie -->
+                            </div>
+                            <div class="prob-percent">10%</div>
+                        </div>
+
+                        <!-- Item 3 -->
+                        <div class="prob-item">
+                            <div class="prob-word">ville</div>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar bar-med" style="width: 4%;"></div>
+                            </div>
+                            <div class="prob-percent">4%</div>
+                        </div>
+
+                        <!-- Item 4 (Le choix absurde) -->
+                        <div class="prob-item">
+                            <div class="prob-word">cuisine</div>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar bar-low" style="width: 1%;"></div>
+                            </div>
+                            <div class="prob-percent">0.1%</div>
+                        </div>
+
+                    </div>
+                    <div style="padding: 10px; background: #fff8f8; font-size: 0.8rem; border-top: 1px solid #f0f0f0;">
+                        <i class="fas fa-exclamation-triangle" style="color: var(--accent-danger);"></i> L'IA ne "sait" pas ce qu'est un cheval. Elle a juste vu statistiquement que "prairie" suit souvent "galope".
+                    </div>
+                </div>
+
+                <div id="tokenExplanation" style="display:none; margin-top: 20px;">
+                    <p style="color: var(--text-main);">
+                        <strong>C'est le principe de la Tokenisation :</strong> L'IA découpe le texte en morceaux (tokens) et calcule le morceau suivant le plus probable mathématiquement.
+                    </p>
+                </div>
+            </div>
+
+            <!-- NOUVELLE FENÊTRE VITTASCIENCE -->
+            <div style="margin-bottom: 30px; margin-top: 30px;">
+                <h3 style="font-size: 1.1rem; font-weight: 600; color: var(--primary); margin-bottom: 15px;">
+                    <i class="fas fa-flask"></i> Expérimenter avec Vittascience
+                </h3>
+                <p style="margin-bottom: 15px; color: var(--text-muted); font-size: 0.95rem;">
+                    Pour aller plus loin, visualisez comment un modèle complète un texte mot après mot grâce à ce simulateur.
+                    <a href="https://fr.vittascience.com/ia/text.php?localId=loc64486417163278" target="_blank" style="color: var(--primary); text-decoration: underline; margin-left: 5px;">
+                        Ouvrir le simulateur <i class="fas fa-external-link-alt" style="font-size: 0.8em;"></i>
+                    </a>
+                </p>
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius); overflow: hidden; height: 500px; position: relative; background: #fff;">
+                     <iframe src="https://fr.vittascience.com/ia/text.php?localId=loc64486417163278" width="100%" height="100%" style="border: none;" title="Simulateur Vittascience"></iframe>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="validatePart3()">Continuer vers l'Explication</button>
+        </div>
+
+        <!-- PARTIE 4 : POURQUOI L'IA SE TROMPE ? (NOUVELLE SECTION) -->
+        <div class="section" id="section4">
+            <h2>4. Pourquoi l'IA se trompe-t-elle ?</h2>
+            <div class="instruction">
+                Si l'IA calcule des probabilités, pourquoi ne donne-t-elle pas toujours la même réponse ? Et pourquoi invente-t-elle des faits ?
+            </div>
+
+            <div style="border: 1px solid var(--border-color); border-radius: var(--radius); padding: 25px; background: white;">
+                
+                <!-- Block Température -->
+                <div class="concept-block">
+                    <div class="concept-icon"><i class="fas fa-random"></i></div>
+                    <div class="concept-text">
+                        <div class="concept-title">1. L'Aléatoire (La Température)</div>
+                        <p style="margin-bottom: 10px; color: var(--text-muted);">
+                            Pour éviter de parler comme un robot répétitif, l'IA ne choisit pas toujours le mot le plus probable (celui à 99%).
+                        </p>
+                        <p style="color: var(--text-muted);">
+                            Elle introduit une dose de hasard contrôlé (paramètre appelé "Température"). C'est pourquoi, avec le même prompt, <strong>la réponse ne sera jamais exactement la même</strong>. Elle pioche parfois un mot moins attendu pour être plus "créative".
+                        </p>
+                    </div>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+
+                <!-- Block Hallucination -->
+                <div class="concept-block">
+                    <div class="concept-icon"><i class="fas fa-ghost" style="color: var(--accent-warning);"></i></div>
+                    <div class="concept-text">
+                        <div class="concept-title">2. Les Hallucinations</div>
+                        <p style="margin-bottom: 10px; color: var(--text-muted);">
+                            L'IA ne connaît pas la vérité. Elle connaît la <strong>probabilité</strong>.
+                        </p>
+                        <div style="background: #fff3cd; padding: 15px; border-radius: 6px; border-left: 3px solid var(--accent-warning); font-size: 0.95rem; color: #856404;">
+                            <strong>Le piège :</strong> Si vous demandez "Qui est le premier homme sur Mars ?", le contexte appelle un nom propre. L'IA va donc générer un nom statistiquement plausible (ex: Neil Armstrong ou Elon Musk) avec une grande assurance, même si c'est factuellement faux.
+                        </div>
+                        <p style="margin-top: 10px; font-size: 0.9rem; color: var(--text-muted);">
+                            C'est une conséquence directe de son fonctionnement probabiliste : elle privilégie la cohérence de la phrase sur la véracité des faits.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <button class="action-btn" onclick="validatePart4()">Continuer vers le Quiz</button>
+        </div>
+
+        <!-- PARTIE 5 : QUIZ IDÉES REÇUES (RENUMEROTÉE) -->
+        <div class="section" id="section5">
+            <h2>5. Activité : I.A. & Éducation (Vrai ou Faux ?)</h2>
+            <div class="instruction">
+                <i class="fas fa-puzzle-piece"></i> <strong>Défi Enseignant :</strong> Testez vos connaissances sur les enjeux réels de l'IA en classe (Détection, Confidentialité, Biais).
+            </div>
+
+            <div class="quiz-container">
+                <!-- Question 1 -->
+                <div class="quiz-card" id="q1">
+                    <div class="quiz-question">"L'IA comprend le sens logique d'un problème de maths."</div>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="answerQuiz('q1', false, 'Faux ! Elle imite la démarche étape par étape mais ne \'raisonne\' pas. Elle peut commettre des erreurs de logique grossières.')">Vrai</button>
+                        <button class="quiz-btn" onclick="answerQuiz('q1', true, 'Exact ! Elle ne possède pas de logique formelle, elle prédit juste la suite probable de la démonstration.')">Faux</button>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+
+                <!-- Question 2 -->
+                <div class="quiz-card" id="q2">
+                    <div class="quiz-question">"Je peux utiliser un logiciel 'anti-IA' pour prouver une triche."</div>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="answerQuiz('q2', false, 'Attention : Faux. Les détecteurs génèrent beaucoup de faux positifs (accusant des élèves honnêtes) et sont contournables.')">Vrai</button>
+                        <button class="quiz-btn" onclick="answerQuiz('q2', true, 'Vrai. Aucune preuve technique n\'est fiable à 100%. Le dialogue avec l\'élève reste la seule méthode recommandée.')">Faux</button>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+
+                <!-- Question 3 -->
+                <div class="quiz-card" id="q3">
+                    <div class="quiz-question">"L'IA fait du copier-coller de Wikipédia."</div>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="answerQuiz('q3', false, 'Non. Elle génère du texte mot à mot. C\'est du plagiat d\'idées, mais rarement du plagiat littéral détectable par les logiciels classiques.')">Vrai</button>
+                        <button class="quiz-btn" onclick="answerQuiz('q3', true, 'Exact ! Elle ne copie pas, elle \'invente\' une réponse basée sur ce qu\'elle a lu. C\'est pourquoi le style est souvent lisse.')">Faux</button>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+
+                <!-- Question 4 -->
+                <div class="quiz-card" id="q4">
+                    <div class="quiz-question">"Une source citée par l'IA (auteur, date) est forcément réelle."</div>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="answerQuiz('q4', true, 'Malheureusement, Vrai. C\'est une \'hallucination\'. L\'IA peut inventer un article très plausible écrit par un auteur réel.')">Vrai</button>
+                        <button class="quiz-btn" onclick="answerQuiz('q4', false, 'Faux ! L\'IA invente très souvent des sources pour justifier ses propos. Il faut TOUJOURS vérifier les liens.')">Faux</button>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+
+                <!-- Question 5 -->
+                <div class="quiz-card" id="q5">
+                    <div class="quiz-question">"C'est sans risque de mettre des copies d'élèves dans ChatGPT public."</div>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="answerQuiz('q5', false, 'Faux ! C\'est une violation potentielle du RGPD. Les données servent à entraîner le modèle (version gratuite) et ne sont pas confidentielles.')">Vrai</button>
+                        <button class="quiz-btn" onclick="answerQuiz('q5', true, 'Bravo. Il ne faut jamais soumettre de données personnelles (noms, situations) dans un outil public non contractuel.')">Faux</button>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+
+                <!-- Question 6 -->
+                <div class="quiz-card" id="q6">
+                    <div class="quiz-question">"Les réponses de l'IA sont neutres et objectives."</div>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="answerQuiz('q6', false, 'Faux. L\'IA reflète les biais (culturels, de genre, géographiques) présents dans ses données d\'entraînement (Internet).')">Vrai</button>
+                        <button class="quiz-btn" onclick="answerQuiz('q6', true, 'Exact ! Elle reproduit les stéréotypes dominants du web occidental sur lequel elle a été formée.')">Faux</button>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="validatePart5()">Vers la synthèse</button>
+        </div>
+
+        <!-- PARTIE 6 (Synthèse) (RENUMEROTÉE) -->
+        <div class="section" id="section6">
+            <h2>6. Synthèse & Réalité du terrain</h2>
+
+            <!-- Block Jeunes -->
+            <div style="background: #f8f9fa; padding: 20px; border-radius: var(--radius); margin-bottom: 20px; border-left: 4px solid var(--accent-info);">
+                <h3 style="color: var(--text-main); font-size: 1.1rem; margin-bottom: 10px;"><i class="fas fa-user-graduate"></i> L'adoption massive chez les jeunes (2024-2025)</h3>
+                <ul style="margin-left: 20px; color: var(--text-muted); line-height: 1.6;">
+                    <li><strong>93%</strong> des 15-24 ans ont déjà utilisé une IA générative (Baromètre Born AI 2025).</li>
+                    <li><strong>>90%</strong> des élèves de seconde l'utilisent pour les devoirs (Sondage Nouvelle-Aquitaine).</li>
+                    <li><strong>89%</strong> des 16-25 ans l'emploient pour les études ou le travail (Ifop/Jedha).</li>
+                    <li style="margin-top:10px; font-weight:500; color: var(--primary);">Canal d'apprentissage : Ce n'est pas l'école qui initie, mais les réseaux sociaux (55%) contre seulement 15% pour les enseignants.</li>
+                </ul>
+            </div>
+
+            <!-- Block Enseignants -->
+            <div style="background: #f8f9fa; padding: 20px; border-radius: var(--radius); margin-bottom: 20px; border-left: 4px solid var(--accent-success);">
+                <h3 style="color: var(--text-main); font-size: 1.1rem; margin-bottom: 10px;"><i class="fas fa-chalkboard-teacher"></i> Et les enseignants ?</h3>
+                <p style="color: var(--text-muted); margin-bottom: 15px;">En 2025, <strong>50%</strong> des enseignants du primaire et secondaire utilisent l'IA au moins une fois par semaine.</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <span style="background: #e7f1ff; padding: 5px 15px; border-radius: 15px; font-size: 0.9rem; color: var(--primary); border: 1px solid #b6d4fe;">41% Pragmatiques</span>
+                    <span style="background: #d1e7dd; padding: 5px 15px; border-radius: 15px; font-size: 0.9rem; color: #0f5132; border: 1px solid #badbcc;">38% Convaincus</span>
+                    <span style="background: #f8d7da; padding: 5px 15px; border-radius: 15px; font-size: 0.9rem; color: #721c24; border: 1px solid #f5c6cb;">21% Réticents</span>
+                </div>
+            </div>
+
+            <!-- Block Erreurs -->
+            <div style="background: #fff3cd; padding: 20px; border-radius: var(--radius); margin-bottom: 25px; border-left: 4px solid var(--accent-warning);">
+                <h3 style="color: #856404; font-size: 1.1rem; margin-bottom: 5px;"><i class="fas fa-exclamation-triangle"></i> Attention à la fiabilité</h3>
+                <p style="color: #856404; font-size: 0.95rem; line-height: 1.6;">
+                    Contrairement aux idées reçues, les modèles récents ne sont pas infaillibles. Le taux d'erreur a même tendance à augmenter sur certaines tâches (jusqu'à <strong>40%</strong> de réponses contenant des fausses informations en 2025 pour certains modèles). L'esprit critique reste la compétence clé à développer.
+                </p>
+            </div>
+
+            <label style="display:block; margin-bottom: 10px; font-weight: 600;">Votre plan d'action :</label>
+            <textarea class="textarea-response" id="finalSynthesis" placeholder="Notez ici les principes clés que vous souhaitez appliquer dans votre enseignement..."></textarea>
+            
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
+                <button class="action-btn" style="margin: 0;" onclick="validateSynthesis()">Terminer l'atelier</button>
+                <button class="action-btn" id="copyBtn" style="margin: 0; background-color: #6c757d; display: none;" onclick="copyText()">Copier</button>
+            </div>
+        </div>
+
+        <!-- PARTIE 7 (Bilan) (RENUMEROTÉE) -->
+        <div class="section" id="section7">
+            <h2>Bilan de formation</h2>
+            <div style="text-align: center; padding: 40px;">
+                <div style="font-size: 3rem; color: var(--accent-success); margin-bottom: 20px;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 style="margin-bottom: 15px;">Module terminé</h3>
+                <p style="color: var(--text-muted); max-width: 600px; margin: 0 auto;">
+                    Vous avez parcouru les fondamentaux des IA génératives. L'objectif n'est pas de devenir ingénieur, mais un utilisateur éclairé capable de guider les élèves dans ce nouvel écosystème numérique.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Logique Drag & Drop identique
+        let draggedItem = null;
+
+        document.querySelectorAll('.draggable-item').forEach(item => {
+            item.addEventListener('dragstart', function() {
+                draggedItem = this;
+                this.style.opacity = '0.5';
+            });
+            item.addEventListener('dragend', function() {
+                this.style.opacity = '1';
+            });
+        });
+
+        document.querySelectorAll('.category-box').forEach(box => {
+            box.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('over');
+            });
+            box.addEventListener('dragleave', function() {
+                this.classList.remove('over');
+            });
+            box.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('over');
+                if (draggedItem) {
+                    const itemText = draggedItem.textContent;
+                    const itemCategory = draggedItem.dataset.category;
+                    const content = this.querySelector('.category-content');
+                    
+                    const existing = Array.from(content.querySelectorAll('.placed-item')).find(p => p.textContent.includes(itemText));
+                    if(!existing){
+                        const placedItem = document.createElement('div');
+                        placedItem.className = 'placed-item';
+                        placedItem.textContent = itemText;
+                        placedItem.dataset.original = itemCategory;
+                        
+                        placedItem.addEventListener('click', function() {
+                            const originalItem = Array.from(document.querySelectorAll('.draggable-item'))
+                                .find(item => item.textContent === itemText);
+                            if (originalItem) {
+                                originalItem.classList.remove('placed');
+                                originalItem.style.display = 'block';
+                            }
+                            this.remove();
+                        });
+                        
+                        content.appendChild(placedItem);
+                        draggedItem.style.display = 'none';
+                    }
+                }
+            });
+        });
+
+        function checkCategories() {
+            let correct = 0;
+            let total = 0;
+            const corrections = {
+                'recommandation': ['Netflix', 'Spotify', 'Amazon suggestions'],
+                'reconnaissance': ['FaceID', 'Empreinte digitale', 'Filtres Snapchat'],
+                'prediction': ['Météo France', 'Anti-fraude bancaire', 'Waze'],
+                'traitement': ['Correcteur Word', 'Google Traduction', 'Anti-spam Gmail']
+            };
+
+            let feedback = '';
+            
+            document.querySelectorAll('.category-box').forEach(box => {
+                const category = box.dataset.category;
+                const placedItems = box.querySelectorAll('.placed-item');
+                const userAnswers = Array.from(placedItems).map(item => item.textContent.replace(' ×', '').trim());
+                const correctAnswers = corrections[category];
+                
+                userAnswers.forEach(ans => {
+                    if(correctAnswers.includes(ans)) correct++;
+                });
+                total += correctAnswers.length;
+            });
+
+            const resultDiv = document.getElementById('result1');
+            resultDiv.style.display = 'block';
+            document.getElementById('nextBtn1').style.display = 'block';
+
+            if(correct >= 6) {
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `<strong>Bravo !</strong> Vous avez identifié ${correct} bonnes réponses.`;
+            } else {
+                resultDiv.className = 'result';
+                resultDiv.style.background = '#f8d7da';
+                resultDiv.style.color = '#721c24';
+                resultDiv.style.borderColor = '#f5c6cb';
+                resultDiv.innerHTML = `Vous avez ${correct} réponses correctes. Vous pouvez corriger ou passer à la suite.`;
+            }
+        }
+
+        function toggleStep(step) {
+            const isActive = step.classList.contains('active');
+            document.querySelectorAll('.schema-step').forEach(s => s.classList.remove('active'));
+            if (!isActive) {
+                step.classList.add('active');
+            }
+        }
+
+        // LOGIQUE TOKENISATION
+        function revealPrediction(word, percent, type) {
+            document.getElementById('tokenDisplay').textContent = word;
+            document.getElementById('probCard').style.display = 'block';
+            document.getElementById('tokenExplanation').style.display = 'block';
+            
+            // Animation simple pour montrer que c'est dynamique
+            document.getElementById('probCard').scrollIntoView({behavior: "smooth", block: "center"});
+        }
+
+        // LOGIQUE QUIZ (NOUVELLE)
+        function answerQuiz(cardId, isCorrect, feedbackText) {
+            const card = document.getElementById(cardId);
+            const feedbackDiv = card.querySelector('.quiz-feedback');
+            
+            // Réinitialiser les styles
+            card.querySelectorAll('.quiz-btn').forEach(btn => btn.disabled = true);
+            
+            feedbackDiv.style.display = 'block';
+            feedbackDiv.textContent = feedbackText;
+            
+            if(isCorrect) {
+                card.style.borderColor = 'var(--accent-success)';
+                feedbackDiv.style.backgroundColor = '#d1e7dd';
+                feedbackDiv.style.color = '#0f5132';
+            } else {
+                card.style.borderColor = 'var(--accent-danger)';
+                feedbackDiv.style.backgroundColor = '#f8d7da';
+                feedbackDiv.style.color = '#721c24';
+            }
+        }
+
+        function validatePart2() { goToSection(3); }
+        function validatePart3() { goToSection(4); }
+        function validatePart4() { goToSection(5); }
+        function validatePart5() { goToSection(6); }
+
+        function showAnswers(id) {
+            const el = document.getElementById('answers'+id);
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function validateSynthesis() {
+            document.getElementById('copyBtn').style.display = 'block';
+            goToSection(7);
+        }
+
+        function copyText() {
+            const text = document.getElementById('finalSynthesis').value;
+            navigator.clipboard.writeText(text);
+            alert('Copié dans le presse-papier');
+        }
+
+        function goToSection(num) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('section' + num).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
